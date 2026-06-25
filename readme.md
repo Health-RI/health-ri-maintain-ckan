@@ -1,58 +1,76 @@
-# CKAN Deduplication Script
+# CKAN Deduplication
 
-This script connects to a CKAN instance and identifies datasets (`packages`) that share the same `uri`, either at the top-level or inside the `extras`. It then retains only the most recently modified version of each duplicate group and marks the rest as deleted.
+This repository contains a CKAN deduplication job that can run either as a local script or as a timer-triggered Azure Function.
 
----
+The job:
 
-## 🚀 Features
+- fetches active datasets from CKAN
+- extracts `uri` from the top level or from `extras`
+- groups datasets by `uri`
+- keeps the most recently modified dataset per duplicate group
+- soft-deletes the older duplicates
 
-- Fetches all active datasets from a CKAN instance
-- Extracts `uri` from top-level and `extras`
-- Groups datasets by `uri`
-- Detects duplicates (same `uri`)
-- Keeps only the latest version (by `metadata_modified`)
-- Marks older duplicates as `deleted` (soft delete)
+## Local setup
 
----
-
-## 📦 Requirements
-
-Install Python dependencies using pip:
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
-You may optionally create a virtual environment:
+
+Copy the example local settings file if you want to run the Azure Function locally:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate  
+cp local.settings.json.example local.settings.json
 ```
 
-## ⚙️ Configuration
+Populate these values:
 
-### 🔗 CKAN Endpoint
+- `CKAN_BASE_URL`
+- `CKAN_API_KEY`
+- `CKAN_DRY_RUN`
+- `CKAN_TIMER_SCHEDULE`
 
-Edit the Python script to configure your CKAN instance and API key:
-
-```python
-ckan = RemoteCKAN('https://ckan.your-domain.nl', apikey='your-api-key')
-```
-
-### 🔐 Retrieving Your CKAN API Key
-
-Your API key is stored in **1Password**.
-
-1. Open **1Password**.
-2. Search for **"CKAN API TOKEN"**.
-3. Locate the entry for the appropriate environment (e.g. `test`, `acc`, `production`).
-4. Copy the key and paste it into the script in place of `'your-api-key'`.
-
-## 🧪 Running the Script
-
-To execute the deduplication process:
+Run the original script locally:
 
 ```bash
 python deduplicate_ckan.py
 ```
 
+Run tests:
+
+```bash
+pytest
+```
+
+## Azure Function
+
+The Azure Function entrypoint lives in `function_app.py` and uses a timer trigger.
+
+Required Azure Function app settings:
+
+- `FUNCTIONS_WORKER_RUNTIME=python`
+- `CKAN_BASE_URL`
+- `CKAN_DRY_RUN`
+- `CKAN_PAGE_SIZE`
+- `CKAN_STATE_QUERY`
+- `CKAN_TIMER_SCHEDULE`
+
+`CKAN_API_KEY` is only required when `CKAN_DRY_RUN=false`.
+
+Recommended timer schedule:
+
+```text
+0 0 1 * * *
+```
+
+That runs daily at `01:00 UTC`.
+
+## Deployment target
+
+This project was prepared for two Azure Function Apps:
+
+- `healthri-uac`
+- `healthri`
+
+Both live in `westeurope` and should be configured with separate app settings.
