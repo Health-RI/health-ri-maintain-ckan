@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "CKAN_BASE_URL": "https://ckan-acc.healthdata.nl",
+    "CKAN_API_KEY": "replace-me",
+    "CKAN_DRY_RUN": "true",
+    "CKAN_PAGE_SIZE": "1000",
+    "CKAN_STATE_QUERY": "state:active",
+    "CKAN_TIMER_SCHEDULE": "0 0 1 * * *"
+  }
+}
